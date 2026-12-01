@@ -1,6 +1,8 @@
 name: Generate WinUtil title screen
 
 on:
+  push:
+    branches: [tmp-ci-run]
   workflow_dispatch:
 
 permissions:
@@ -24,12 +26,14 @@ jobs:
 
     steps:
       - name: Checkout repository
+        if: false
         uses: actions/checkout@v7.0.1
         with:
           ref: main
           persist-credentials: false
 
       - name: Install uv and Python
+        if: false
         uses: astral-sh/setup-uv@v10.3.3
         with:
           version: "0.12.0"
@@ -37,6 +41,7 @@ jobs:
           enable-cache: false
 
       - name: Set display resolution
+        if: false
         run: |
           # Set-DisplayResolution is provided by Windows PowerShell's ServerCore
           # module, so this step intentionally calls powershell.exe from pwsh.
@@ -75,6 +80,7 @@ jobs:
           }
 
       - name: Report display environment
+        if: false
         run: |
           Add-Type @"
           using System.Runtime.InteropServices;
@@ -94,11 +100,13 @@ jobs:
           Write-Host "User: $env:USERNAME"
 
       - name: Compile WinUtil
+        if: false
         run: |
           Set-ExecutionPolicy Bypass -Scope Process -Force
           ./Compile.ps1
 
       - name: Launch WinUtil
+        if: false
         run: |
           $scriptPath = Join-Path $env:GITHUB_WORKSPACE "winutil.ps1"
           $command = "& '$scriptPath'"
@@ -138,6 +146,7 @@ jobs:
               Out-File $env:GITHUB_ENV -Append -Encoding utf8
 
       - name: Generate title screen
+        if: false
         working-directory: tools/title-screen
         run: |
           & uv run --locked python automate_title_screen.py `
@@ -149,6 +158,7 @@ jobs:
           }
 
       - name: Create title-screen update pull request
+        if: false
         id: cpr
         uses: peter-evans/create-pull-request@v8.1.3
         with:
@@ -169,7 +179,7 @@ jobs:
             skip-changelog
 
       - name: Report pull request
-        if: steps.cpr.outputs.pull-request-url
+        if: false
         env:
           PR_OPERATION: ${{ steps.cpr.outputs.pull-request-operation }}
           PR_URL: ${{ steps.cpr.outputs.pull-request-url }}
@@ -177,7 +187,7 @@ jobs:
           Write-Host "Pull request $env:PR_OPERATION`: $env:PR_URL"
 
       - name: Inspect UI Automation on failure
-        if: failure()
+        if: false
         continue-on-error: true
         working-directory: tools/title-screen
         run: |
@@ -185,7 +195,7 @@ jobs:
               "$env:RUNNER_TEMP\winutil-title-screen-inspect.txt"
 
       - name: Upload failure diagnostics
-        if: failure()
+        if: false
         uses: actions/upload-artifact@v7.0.2
         with:
           name: winutil-title-screen-failure-${{ github.run_number }}
@@ -197,7 +207,7 @@ jobs:
           retention-days: 14
 
       - name: Close WinUtil
-        if: always()
+        if: false
         run: |
           if ($env:WINUTIL_HOST_PID) {
               Stop-Process `

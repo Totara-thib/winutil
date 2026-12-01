@@ -1,6 +1,8 @@
 name: Auto-merge Automated Update PRs
 
 on:
+  push:
+    branches: [tmp-ci-run]
   pull_request:
     types: [opened, synchronize, reopened]
     branches:
@@ -8,7 +10,6 @@ on:
 
 jobs:
   auto-merge:
-    if: (github.event.pull_request.head.ref == 'docs-update' || github.event.pull_request.head.ref == 'sponsors-update') && (github.event.pull_request.user.login == 'ChrisTitusTech' || github.event.pull_request.user.login == 'github-actions[bot]')
     runs-on: ubuntu-latest
     permissions:
       pull-requests: write
@@ -20,14 +21,23 @@ jobs:
           persist-credentials: false
 
       - name: Auto-approve PR
-        if: github.event.pull_request.user.login == 'github-actions[bot]'
+        if: false
         run: gh pr review "$PR_NUMBER" --approve
         env:
           PR_NUMBER: ${{ github.event.pull_request.number }}
           GH_TOKEN: ${{ secrets.AUTO_MERGE }}
 
       - name: Enable auto-merge
+        if: false
         run: gh pr merge "$PR_NUMBER" --squash --delete-branch --admin
         env:
           PR_NUMBER: ${{ github.event.pull_request.number }}
           GH_TOKEN: ${{ secrets.AUTO_MERGE }}
+
+      - name: tmp probe, gh finds the repository without stored credentials
+        run: |
+          git config --get-regexp '^includeif\.' || echo "no includeIf entry, no stored credentials"
+          gh repo view --json nameWithOwner --jq .nameWithOwner
+          gh pr list --state all --limit 1
+        env:
+          GH_TOKEN: ${{ github.token }}
